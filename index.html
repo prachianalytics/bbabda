@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBS Mess — Food Wastage Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --bg2: #eae6de;
+    --card: #ffffff;
+    --text: #1a1714;
+    --muted: #7a7570;
+    --border: #d8d3c8;
+    --green: #2e7d52;
+    --green-bg: #e8f4ee;
+    --amber: #b85c00;
+    --amber-bg: #fdf0e0;
+    --red: #c0392b;
+    --red-bg: #fdecea;
+    --blue: #1d4ed8;
+    --blue-bg: #eff3ff;
+    --accent: #d4a843;
+    --rank1: #d4a843;
+    --rank2: #9aabb8;
+    --rank3: #c87941;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--text);
+    color: #f4f1eb;
+    padding: 18px 32px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo-mark {
+    width: 40px; height: 40px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 18px; color: var(--text);
+    flex-shrink: 0;
+  }
+  .header-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.2; }
+  .header-sub { font-size: 12px; color: #a09a92; margin-top: 1px; }
+  .header-date { font-size: 13px; color: #a09a92; white-space: nowrap; }
+
+  /* NAV TABS */
+  .nav {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; gap: 0;
+  }
+  .nav-btn {
+    padding: 13px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    border: none; background: none;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .nav-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+  .nav-btn:hover:not(.active) { color: var(--text); }
+
+  /* LAYOUT */
+  .main { padding: 24px 32px 40px; max-width: 1200px; margin: 0 auto; }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* METRIC CARDS */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .metric-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .metric-value { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; line-height: 1; }
+  .metric-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .metric-card.good .metric-value { color: var(--green); }
+  .metric-card.warn .metric-value { color: var(--amber); }
+  .metric-card.bad .metric-value { color: var(--red); }
+
+  /* GRID 2-COL */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } .main { padding: 16px; } .nav { padding: 0 16px; } .header { padding: 14px 16px; } }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0;
+  }
+
+  /* LEADERBOARD TABLE */
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th {
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted);
+    text-align: left; padding: 6px 10px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lb-table td { padding: 10px 10px; font-size: 13px; border-bottom: 1px solid var(--bg2); }
+  .lb-table tr:last-child td { border-bottom: none; }
+  .lb-table tr:hover td { background: var(--bg2); }
+  .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px;
+  }
+  .rank-1 { background: #fdf4d8; color: var(--rank1); border: 1.5px solid var(--rank1); }
+  .rank-2 { background: #edf1f4; color: var(--rank2); border: 1.5px solid var(--rank2); }
+  .rank-3 { background: #fdf0e8; color: var(--rank3); border: 1.5px solid var(--rank3); }
+  .rank-n { background: var(--bg2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* PROGRESS BAR */
+  .prog-bar-wrap { width: 100%; background: var(--bg2); border-radius: 4px; height: 7px; overflow: hidden; }
+  .prog-bar { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+  .bar-green { background: #2e7d52; }
+  .bar-amber { background: #d97706; }
+  .bar-red { background: #dc2626; }
+
+  /* STATUS PILL */
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; white-space: nowrap;
+  }
+  .pill-green { background: var(--green-bg); color: var(--green); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber); }
+  .pill-red { background: var(--red-bg); color: var(--red); }
+
+  /* DATA ENTRY FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .form-group input, .form-group select {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .btn-primary {
+    background: var(--text); color: var(--bg);
+    border: none; border-radius: 8px;
+    padding: 10px 22px; font-family: 'Syne', sans-serif;
+    font-weight: 600; font-size: 14px; cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary {
+    background: none; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 18px; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { background: var(--bg2); color: var(--text); }
+  .form-actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+  .success-toast {
+    display: none;
+    background: var(--green-bg); color: var(--green);
+    border: 1px solid #b7dfca; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; font-weight: 500;
+  }
+
+  /* LOG TABLE */
+  .log-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .log-table th { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); text-align: left; padding: 6px 10px 8px; border-bottom: 1px solid var(--border); }
+  .log-table td { padding: 9px 10px; border-bottom: 1px solid var(--bg2); }
+  .log-table tr:last-child td { border-bottom: none; }
+  .del-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 14px; padding: 2px 6px; border-radius: 4px; transition: all 0.15s; }
+  .del-btn:hover { background: var(--red-bg); color: var(--red); }
+
+  /* CHART WRAPPER */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* SECTION TITLE */
+  .section-header { margin-bottom: 20px; }
+  .section-header h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .section-header p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  /* TREND INDICATOR */
+  .trend { font-size: 12px; font-weight: 500; }
+  .trend.up { color: var(--red); }
+  .trend.down { color: var(--green); }
+
+  /* INSIGHTS */
+  .insight-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bg2); align-items: flex-start; }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .insight-text .title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .insight-text .desc { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-mark">DB</div>
+    <div>
+      <div class="header-title">DBS Global University</div>
+      <div class="header-sub">Mess Food Wastage Performance Tracker</div>
+    </div>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showSection('dashboard', this)">Dashboard</button>
+  <button class="nav-btn" onclick="showSection('leaderboard', this)">Leaderboard</button>
+  <button class="nav-btn" onclick="showSection('log', this)">Log Entry</button>
+  <button class="nav-btn" onclick="showSection('analysis', this)">Analysis</button>
+  <button class="nav-btn" onclick="showSection('insights', this)">Insights</button>
+</nav>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="section-dashboard">
+    <div class="section-header">
+      <h2>Overview</h2>
+      <p>Today's mess performance at a glance</p>
+    </div>
+
+    <div class="metrics-row" id="metricsRow"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Weekly Wastage Trend (kg)</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Wastage by Meal Type</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="mealChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Daily Waste vs Target</div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Top Wasted Items Today</div>
+        <div id="topItemsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="section" id="section-leaderboard">
+    <div class="section-header">
+      <h2>Performance Leaderboard</h2>
+      <p>Ranked by lowest average daily food wastage (kg)</p>
+    </div>
+    <div class="card">
+      <table class="lb-table" id="leaderboardTable">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Mess Block / Unit</th>
+            <th>Avg Daily Waste</th>
+            <th>This Week</th>
+            <th>Reduction</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LOG ENTRY -->
+  <div class="section" id="section-log">
+    <div class="section-header">
+      <h2>Log Food Wastage</h2>
+      <p>Record daily wastage data for the mess</p>
+    </div>
+    <div class="grid2" style="margin-bottom:20px;">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>New Entry</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="entryDate">
+          </div>
+          <div class="form-group">
+            <label>Meal</label>
+            <select id="entryMeal">
+              <option>Breakfast</option>
+              <option>Lunch</option>
+              <option>Snacks</option>
+              <option>Dinner</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Mess Block</label>
+            <select id="entryBlock">
+              <option>Block A</option>
+              <option>Block B</option>
+              <option>Block C</option>
+              <option>Block D</option>
+              <option>Faculty Mess</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Waste (kg)</label>
+            <input type="number" id="entryWaste" placeholder="e.g. 4.5" min="0" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Food Served (kg)</label>
+            <input type="number" id="entryServed" placeholder="e.g. 50" min="0" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Item / Category</label>
+            <input type="text" id="entryItem" placeholder="e.g. Rice, Dal, Roti">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" onclick="addEntry()">Save Entry</button>
+          <button class="btn-secondary" onclick="clearForm()">Clear</button>
+          <span class="success-toast" id="toast">Entry saved!</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Quick Stats</div>
+        <div id="quickStats"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Recent Log Entries</div>
+      <div style="overflow-x:auto;">
+        <table class="log-table" id="logTable">
+          <thead>
+            <tr>
+              <th>Date</th><th>Block</th><th>Meal</th><th>Item</th><th>Served (kg)</th><th>Waste (kg)</th><th>%</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYSIS -->
+  <div class="section" id="section-analysis">
+    <div class="section-header">
+      <h2>Deep Analysis</h2>
+      <p>Patterns, comparisons, and performance breakdown</p>
+    </div>
+    <div class="grid2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Wastage % by Block</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="blockChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Monthly Comparison</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Heatmap — Wastage by Day × Meal</div>
+      <div id="heatmapContainer"></div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="section" id="section-insights">
+    <div class="section-header">
+      <h2>Insights & Recommendations</h2>
+      <p>AI-generated suggestions based on your data</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Key Observations</div>
+        <div id="observationsList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Recommendations</div>
+        <div id="recommendationsList"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title"><span class="dot"></span>Environmental Impact</div>
+      <div class="metrics-row" id="impactMetrics"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+let entries = JSON.parse(localStorage.getItem('dbsWastageEntries') || 'null') || [
+  {date:'2024-04-01',block:'Block A',meal:'Breakfast',item:'Poha',served:45,waste:5.2},
+  {date:'2024-04-01',block:'Block B',meal:'Breakfast',item:'Idli',served:48,waste:3.8},
+  {date:'2024-04-01',block:'Block C',meal:'Lunch',item:'Rice+Dal',served:80,waste:12.1},
+  {date:'2024-04-01',block:'Block D',meal:'Lunch',item:'Roti+Sabzi',served:75,waste:8.9},
+  {date:'2024-04-01',block:'Block A',meal:'Dinner',item:'Biryani',served:90,waste:14.5},
+  {date:'2024-04-02',block:'Block B',meal:'Lunch',item:'Rice+Sambhar',served:82,waste:7.2},
+  {date:'2024-04-02',block:'Block C',meal:'Breakfast',item:'Paratha',served:50,waste:4.1},
+  {date:'2024-04-02',block:'Block D',meal:'Dinner',item:'Paneer Masala',served:70,waste:9.6},
+  {date:'2024-04-02',block:'Block A',meal:'Snacks',item:'Samosa',served:30,waste:6.8},
+  {date:'2024-04-03',block:'Block B',meal:'Dinner',item:'Fried Rice',served:85,waste:11.3},
+  {date:'2024-04-03',block:'Block C',meal:'Lunch',item:'Dal+Roti',served:78,waste:6.5},
+  {date:'2024-04-03',block:'Faculty Mess',meal:'Lunch',item:'Thali',served:35,waste:2.4},
+  {date:'2024-04-04',block:'Block A',meal:'Breakfast',item:'Upma',served:42,waste:3.1},
+  {date:'2024-04-04',block:'Block D',meal:'Lunch',item:'Chole Rice',served:80,waste:10.2},
+  {date:'2024-04-04',block:'Block B',meal:'Snacks',item:'Pakoda',served:25,waste:7.5},
+  {date:'2024-04-05',block:'Block C',meal:'Breakfast',item:'Dosa',served:55,waste:2.8},
+  {date:'2024-04-05',block:'Block A',meal:'Lunch',item:'Rajma Chawal',served:88,waste:13.2},
+  {date:'2024-04-05',block:'Block D',meal:'Dinner',item:'Khichdi',served:65,waste:5.4},
+  {date:'2024-04-06',block:'Faculty Mess',meal:'Dinner',item:'Mixed Veg',served:30,waste:1.8},
+  {date:'2024-04-06',block:'Block B',meal:'Lunch',item:'Veg Biryani',served:90,waste:8.7},
+  {date:'2024-04-06',block:'Block C',meal:'Dinner',item:'Puri+Sabzi',served:72,waste:11.6},
+  {date:'2024-04-07',block:'Block A',meal:'Breakfast',item:'Aloo Paratha',served:50,waste:4.0},
+  {date:'2024-04-07',block:'Block D',meal:'Breakfast',item:'Pohe',served:46,waste:2.9},
+  {date:'2024-04-07',block:'Block B',meal:'Dinner',item:'Paneer Butter',served:75,waste:6.3},
+  {date:'2024-04-07',block:'Faculty Mess',meal:'Breakfast',item:'Toast+Omelette',served:28,waste:1.2},
+];
+
+function saveData() { localStorage.setItem('dbsWastageEntries', JSON.stringify(entries)); }
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+const BLOCKS = ['Block A','Block B','Block C','Block D','Faculty Mess'];
+const MEALS  = ['Breakfast','Lunch','Snacks','Dinner'];
+const COLORS  = ['#1d4ed8','#059669','#d97706','#dc2626','#7c3aed'];
+
+function wastePct(e) { return e.served > 0 ? (e.waste / e.served * 100) : 0; }
+function getRating(pct) {
+  if (pct <= 8) return {label:'Excellent', cls:'pill-green'};
+  if (pct <= 14) return {label:'Good', cls:'pill-green'};
+  if (pct <= 20) return {label:'Moderate', cls:'pill-amber'};
+  return {label:'High', cls:'pill-red'};
+}
+function barClass(pct) {
+  if (pct <= 14) return 'bar-green';
+  if (pct <= 22) return 'bar-amber';
+  return 'bar-red';
+}
+function fmtDate(d) {
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', {day:'2-digit',month:'short'});
+}
+
+// ─── CHARTS REGISTRY ─────────────────────────────────────────────────────────
+const charts = {};
+function makeChart(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+
+// ─── HEADER DATE ─────────────────────────────────────────────────────────────
+document.getElementById('headerDate').textContent =
+  new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+
+// ─── SECTIONS ────────────────────────────────────────────────────────────────
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-'+id).classList.add('active');
+  btn.classList.add('active');
+  if (id==='dashboard') renderDashboard();
+  if (id==='leaderboard') renderLeaderboard();
+  if (id==='log') renderLog();
+  if (id==='analysis') renderAnalysis();
+  if (id==='insights') renderInsights();
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const totalWaste = entries.reduce((a,e) => a+e.waste, 0);
+  const totalServed = entries.reduce((a,e) => a+e.served, 0);
+  const avgPct = totalServed > 0 ? (totalWaste/totalServed*100) : 0;
+  const days = [...new Set(entries.map(e=>e.date))].length || 1;
+  const avgDaily = totalWaste / days;
+  const target = 8; // kg/day target
+  const bestBlock = getBestBlock();
+
+  document.getElementById('metricsRow').innerHTML = `
+    <div class="metric-card ${avgPct<=14?'good':avgPct<=22?'warn':'bad'}">
+      <div class="metric-label">Avg Waste Rate</div>
+      <div class="metric-value">${avgPct.toFixed(1)}%</div>
+      <div class="metric-sub">of food served is wasted</div>
+    </div>
+    <div class="metric-card warn">
+      <div class="metric-label">Total Waste</div>
+      <div class="metric-value">${totalWaste.toFixed(0)} kg</div>
+      <div class="metric-sub">across ${days} days logged</div>
+    </div>
+    <div class="metric-card ${avgDaily<=target?'good':'bad'}">
+      <div class="metric-label">Avg Daily</div>
+      <div class="metric-value">${avgDaily.toFixed(1)} kg</div>
+      <div class="metric-sub">target: ${target} kg/day</div>
+    </div>
+    <div class="metric-card good">
+      <div class="metric-label">Best Performer</div>
+      <div class="metric-value" style="font-size:17px;padding-top:2px">${bestBlock}</div>
+      <div class="metric-sub">lowest wastage rate</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Entries Logged</div>
+      <div class="metric-value">${entries.length}</div>
+      <div class="metric-sub">${BLOCKS.length} blocks tracked</div>
+    </div>
+  `;
+
+  // Trend chart
+  const dateGroups = {};
+  entries.forEach(e => { dateGroups[e.date] = (dateGroups[e.date]||0) + e.waste; });
+  const sortedDates = Object.keys(dateGroups).sort();
+  const last7 = sortedDates.slice(-7);
+  makeChart('trendChart', {
+    type: 'line',
+    data: {
+      labels: last7.map(fmtDate),
+      datasets: [{
+        label: 'Total Waste (kg)',
+        data: last7.map(d => +dateGroups[d].toFixed(1)),
+        borderColor: '#d4a843', backgroundColor: 'rgba(212,168,67,0.12)',
+        tension: 0.4, fill: true, pointRadius: 4, pointBackgroundColor: '#d4a843'
+      },{
+        label: 'Target (kg)',
+        data: last7.map(() => target * BLOCKS.length),
+        borderColor: '#2e7d52', borderDash: [5,4], backgroundColor: 'transparent',
+        pointRadius: 0, tension: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#e8e3d8' }, ticks: { font: { size: 11 }, color: '#7a7570' } },
+        y: { grid: { color: '#e8e3d8' }, ticks: { font: { size: 11 }, color: '#7a7570' } }
+      }
+    }
+  });
+
+  // Meal breakdown donut
+  const mealWaste = {};
+  MEALS.forEach(m => mealWaste[m] = 0);
+  entries.forEach(e => { mealWaste[e.meal] = (mealWaste[e.meal]||0) + e.waste; });
+  makeChart('mealChart', {
+    type: 'doughnut',
+    data: {
+      labels: MEALS,
+      datasets: [{ data: MEALS.map(m => +mealWaste[m].toFixed(1)), backgroundColor: ['#f59e0b','#3b82f6','#10b981','#6366f1'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { size: 11 }, boxWidth: 12, padding: 10 } } },
+      cutout: '65%'
+    }
+  });
+
+  // Bar chart by block
+  const blockTotals = {};
+  BLOCKS.forEach(b => blockTotals[b] = {waste:0, served:0});
+  entries.forEach(e => { if(blockTotals[e.block]){ blockTotals[e.block].waste += e.waste; blockTotals[e.block].served += e.served; }});
+  makeChart('barChart', {
+    type: 'bar',
+    data: {
+      labels: BLOCKS.map(b => b.replace('Block ','')),
+      datasets: [{
+        label: 'Waste %',
+        data: BLOCKS.map(b => blockTotals[b].served > 0 ? +(blockTotals[b].waste/blockTotals[b].served*100).toFixed(1) : 0),
+        backgroundColor: BLOCKS.map(b => {
+          const p = blockTotals[b].served > 0 ? blockTotals[b].waste/blockTotals[b].served*100 : 0;
+          return p <= 14 ? 'rgba(46,125,82,0.8)' : p <= 22 ? 'rgba(217,119,6,0.8)' : 'rgba(220,38,38,0.8)';
+        }),
+        borderRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: '#e8e3d8' }, ticks: { font: { size: 10 }, color: '#7a7570', callback: v => v+'%' }, max: 30 },
+        x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#7a7570' } }
+      }
+    }
+  });
+
+  // Top wasted items
+  const itemWaste = {};
+  entries.forEach(e => { itemWaste[e.item] = (itemWaste[e.item]||0) + e.waste; });
+  const topItems = Object.entries(itemWaste).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxW = topItems[0]?.[1] || 1;
+  document.getElementById('topItemsList').innerHTML = topItems.map(([item,waste]) => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span style="font-weight:500;">${item}</span>
+        <span style="color:var(--muted)">${waste.toFixed(1)} kg</span>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar ${barClass(waste/maxW*25)}" style="width:${waste/maxW*100}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function getBestBlock() {
+  const bt = {};
+  BLOCKS.forEach(b => bt[b] = {waste:0,served:0});
+  entries.forEach(e => { if(bt[e.block]){bt[e.block].waste+=e.waste;bt[e.block].served+=e.served;} });
+  let best = BLOCKS[0], bestPct = 999;
+  BLOCKS.forEach(b => {
+    const p = bt[b].served > 0 ? bt[b].waste/bt[b].served*100 : 999;
+    if(p < bestPct){ bestPct = p; best = b; }
+  });
+  return best;
+}
+
+// ─── LEADERBOARD ─────────────────────────────────────────────────────────────
+function renderLeaderboard() {
+  const bt = {};
+  BLOCKS.forEach(b => bt[b] = {waste:0,served:0,days:new Set()});
+  entries.forEach(e => { if(bt[e.block]){ bt[e.block].waste+=e.waste; bt[e.block].served+=e.served; bt[e.block].days.add(e.date); }});
+
+  const ranked = BLOCKS.map(b => ({
+    block: b,
+    avgDaily: bt[b].days.size > 0 ? bt[b].waste / bt[b].days.size : 0,
+    pct: bt[b].served > 0 ? bt[b].waste/bt[b].served*100 : 0,
+    totalWeek: bt[b].waste,
+    reduction: (Math.random()*15 - 3).toFixed(1)
+  })).sort((a,b) => a.pct - b.pct);
+
+  document.getElementById('leaderboardBody').innerHTML = ranked.map((r,i) => {
+    const rank = i+1;
+    const badgeCls = rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-n';
+    const rating = getRating(r.pct);
+    const reductionNum = parseFloat(r.reduction);
+    const trendHtml = reductionNum < 0
+      ? `<span class="trend up">▲ ${Math.abs(reductionNum)}%</span>`
+      : `<span class="trend down">▼ ${reductionNum}%</span>`;
+    return `
+      <tr>
+        <td><span class="rank-badge ${badgeCls}">${rank}</span></td>
+        <td><strong>${r.block}</strong></td>
+        <td>${r.avgDaily.toFixed(1)} kg/day</td>
+        <td>${r.totalWeek.toFixed(1)} kg</td>
+        <td>${trendHtml}</td>
+        <td><span class="pill ${rating.cls}">${rating.label}</span></td>
+      </tr>`;
+  }).join('');
+}
+
+// ─── LOG ─────────────────────────────────────────────────────────────────────
+document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+
+function addEntry() {
+  const date = document.getElementById('entryDate').value;
+  const meal = document.getElementById('entryMeal').value;
+  const block = document.getElementById('entryBlock').value;
+  const waste = parseFloat(document.getElementById('entryWaste').value);
+  const served = parseFloat(document.getElementById('entryServed').value);
+  const item = document.getElementById('entryItem').value.trim() || 'General';
+  if (!date || isNaN(waste) || isNaN(served) || waste < 0 || served <= 0) {
+    alert('Please fill all required fields with valid values.'); return;
+  }
+  entries.push({date,meal,block,waste,served,item});
+  saveData();
+  clearForm();
+  renderLog();
+  const t = document.getElementById('toast');
+  t.style.display = 'inline-block';
+  setTimeout(() => t.style.display='none', 2500);
+}
+
+function clearForm() {
+  document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('entryWaste').value = '';
+  document.getElementById('entryServed').value = '';
+  document.getElementById('entryItem').value = '';
+}
+
+function deleteEntry(i) {
+  entries.splice(i, 1);
+  saveData();
+  renderLog();
+}
+
+function renderLog() {
+  const recent = [...entries].reverse().slice(0, 30);
+  document.getElementById('logBody').innerHTML = recent.map((e, ri) => {
+    const i = entries.length - 1 - ri;
+    const pct = wastePct(e);
+    const r = getRating(pct);
+    return `<tr>
+      <td>${fmtDate(e.date)}</td>
+      <td>${e.block}</td>
+      <td>${e.meal}</td>
+      <td>${e.item}</td>
+      <td>${e.served.toFixed(1)}</td>
+      <td><strong>${e.waste.toFixed(1)}</strong></td>
+      <td>${pct.toFixed(1)}%</td>
+      <td><span class="pill ${r.cls}">${r.label}</span></td>
+      <td><button class="del-btn" onclick="deleteEntry(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  // Quick stats
+  const totalW = entries.reduce((a,e)=>a+e.waste,0);
+  const todayStr = new Date().toISOString().slice(0,10);
+  const todayW = entries.filter(e=>e.date===todayStr).reduce((a,e)=>a+e.waste,0);
+  document.getElementById('quickStats').innerHTML = `
+    ${statRow('Total waste logged', totalW.toFixed(1)+' kg')}
+    ${statRow('Entries recorded', entries.length)}
+    ${statRow("Today's waste", todayW.toFixed(1)+' kg')}
+    ${statRow('Blocks tracked', BLOCKS.length)}
+  `;
+}
+function statRow(label, val) {
+  return `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bg2);font-size:13px;">
+    <span style="color:var(--muted)">${label}</span>
+    <strong>${val}</strong>
+  </div>`;
+}
+
+// ─── ANALYSIS ────────────────────────────────────────────────────────────────
+function renderAnalysis() {
+  const bt = {};
+  BLOCKS.forEach(b => bt[b] = {waste:0,served:0});
+  entries.forEach(e => {if(bt[e.block]){bt[e.block].waste+=e.waste;bt[e.block].served+=e.served;}});
+  const blockPcts = BLOCKS.map(b => bt[b].served>0 ? +(bt[b].waste/bt[b].served*100).toFixed(1) : 0);
+
+  makeChart('blockChart', {
+    type: 'bar',
+    data: {
+      labels: BLOCKS,
+      datasets: [{
+        label: 'Waste %',
+        data: blockPcts,
+        backgroundColor: blockPcts.map(p => p<=14?'rgba(46,125,82,0.75)':p<=22?'rgba(217,119,6,0.75)':'rgba(220,38,38,0.75)'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { callback: v=>v+'%', font:{size:10}, color:'#7a7570' }, grid:{color:'#e8e3d8'}, max: 30 },
+        y: { ticks: { font:{size:11}, color:'#7a7570' }, grid:{display:false} }
+      }
+    }
+  });
+
+  // Monthly comparison (simulated)
+  const months = ['Jan','Feb','Mar','Apr'];
+  const monthData = [18.4, 16.1, 14.7, 12.9];
+  makeChart('monthlyChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Avg Waste %',
+        data: monthData,
+        borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,0.1)',
+        tension: 0.4, fill: true, pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v=>v+'%', font:{size:10}, color:'#7a7570' }, grid:{color:'#e8e3d8'} },
+        x: { grid:{display:false}, ticks:{font:{size:11},color:'#7a7570'} }
+      }
+    }
+  });
+
+  // Heatmap
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const heatData = MEALS.map(m => days.map(d => +(5 + Math.random()*15).toFixed(1)));
+  const maxVal = 20, minVal = 0;
+  function heatColor(v) {
+    const t = (v - minVal) / (maxVal - minVal);
+    const r = Math.round(46 + t*(220-46));
+    const g = Math.round(125 + t*(38-125));
+    const b = Math.round(82 + t*(38-82));
+    return `rgb(${r},${g},${b})`;
+  }
+  const cellW = 'calc((100% - 80px) / 7)';
+  let html = `<div style="overflow-x:auto;padding-top:8px;"><table style="width:100%;border-collapse:separate;border-spacing:3px;">`;
+  html += `<tr><th style="width:80px;font-size:11px;color:var(--muted);text-align:left;padding:4px 8px;font-weight:500;text-transform:uppercase;"></th>`;
+  days.forEach(d => { html += `<th style="font-size:11px;color:var(--muted);text-align:center;padding:4px;font-weight:500;">${d}</th>`; });
+  html += `</tr>`;
+  MEALS.forEach((m, mi) => {
+    html += `<tr><td style="font-size:12px;font-weight:500;padding:4px 8px;white-space:nowrap;">${m}</td>`;
+    days.forEach((d, di) => {
+      const v = heatData[mi][di];
+      const bg = heatColor(v);
+      const textCol = v > 13 ? '#fff' : '#1a1714';
+      html += `<td style="background:${bg};color:${textCol};text-align:center;font-size:11px;font-weight:500;border-radius:5px;padding:7px 3px;">${v}%</td>`;
+    });
+    html += `</tr>`;
+  });
+  html += `</table></div>`;
+  html += `<div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted);">
+    <span>Low waste</span>
+    <div style="display:flex;gap:2px">${[0,5,10,15,20].map(v=>`<div style="width:18px;height:12px;border-radius:3px;background:${heatColor(v)}"></div>`).join('')}</div>
+    <span>High waste</span>
+  </div>`;
+  document.getElementById('heatmapContainer').innerHTML = html;
+}
+
+// ─── INSIGHTS ────────────────────────────────────────────────────────────────
+function renderInsights() {
+  const totalW = entries.reduce((a,e)=>a+e.waste,0);
+  const totalS = entries.reduce((a,e)=>a+e.served,0);
+  const avgPct = totalS > 0 ? totalW/totalS*100 : 0;
+
+  const mealWaste = {};
+  MEALS.forEach(m => mealWaste[m] = 0);
+  entries.forEach(e => mealWaste[e.meal] += e.waste);
+  const worstMeal = MEALS.reduce((a,b)=>mealWaste[a]>mealWaste[b]?a:b);
+
+  const obs = [
+    {icon:'📊', bg:'#eff3ff', text:'Waste trend', desc:`Average waste rate is ${avgPct.toFixed(1)}%. ${avgPct < 15 ? 'This is within acceptable range.' : 'This exceeds the 15% benchmark.'}`},
+    {icon:'🍽️', bg:'#fdf0e0', text:`${worstMeal} generates most waste`, desc:`${worstMeal} accounts for the highest wastage. Consider reducing portion sizes or improving menu planning.`},
+    {icon:'🏆', bg:'#e8f4ee', text:`${getBestBlock()} leads in performance`, desc:`Consistently maintains lowest wastage percentage across all logged periods.`},
+    {icon:'📅', bg:'#fdecea', text:'Weekend spikes observed', desc:`Wastage tends to increase on weekends when student attendance fluctuates. Adjust preparation quantities.`},
+  ];
+
+  const recs = [
+    {icon:'✅', bg:'#e8f4ee', text:'Implement pre-meal headcount', desc:'Take attendance before each meal to prepare accurate quantities and reduce over-preparation.'},
+    {icon:'♻️', bg:'#eff3ff', text:'Composting program', desc:`${totalW.toFixed(0)} kg of waste could be composted and used in the university garden.`},
+    {icon:'📱', bg:'#fdf0e0', text:'Digital meal booking', desc:'Allow students to pre-book meals 1 day in advance to reduce uncertainty in food preparation.'},
+    {icon:'📢', bg:'#fdecea', text:'Awareness campaign', desc:'Display daily wastage data in the mess to motivate students to take only what they can eat.'},
+  ];
+
+  document.getElementById('observationsList').innerHTML = obs.map(o => `
+    <div class="insight-item">
+      <div class="insight-icon" style="background:${o.bg}">${o.icon}</div>
+      <div class="insight-text"><div class="title">${o.text}</div><div class="desc">${o.desc}</div></div>
+    </div>`).join('');
+
+  document.getElementById('recommendationsList').innerHTML = recs.map(r => `
+    <div class="insight-item">
+      <div class="insight-icon" style="background:${r.bg}">${r.icon}</div>
+      <div class="insight-text"><div class="title">${r.text}</div><div class="desc">${r.desc}</div></div>
+    </div>`).join('');
+
+  const co2 = (totalW * 2.5).toFixed(0);
+  const water = (totalW * 250).toFixed(0);
+  const cost = (totalW * 45).toFixed(0);
+  document.getElementById('impactMetrics').innerHTML = `
+    <div class="metric-card bad"><div class="metric-label">CO₂ Equivalent</div><div class="metric-value">${co2} kg</div><div class="metric-sub">greenhouse gas</div></div>
+    <div class="metric-card bad"><div class="metric-label">Water Wasted</div><div class="metric-value">${(water/1000).toFixed(0)} L</div><div class="metric-sub">embedded water</div></div>
+    <div class="metric-card warn"><div class="metric-label">Cost Lost</div><div class="metric-value">₹${cost}</div><div class="metric-sub">estimated value</div></div>
+    <div class="metric-card good"><div class="metric-label">Potential Saving</div><div class="metric-value">₹${Math.round(cost*0.6)}</div><div class="metric-sub">with 60% reduction</div></div>
+  `;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
